@@ -9,7 +9,4 @@ urlpatterns = [
     
     # Provider lookup (by NPI number or name)
     path('provider/', views.provider_lookup, name='provider_lookup'),
-    
-    # Organization lookup
-    path('organization/', views.organization_lookup, name='organization_lookup'),
 ]

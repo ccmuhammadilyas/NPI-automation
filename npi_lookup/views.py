@@ -9,21 +9,17 @@ def api_info(request):
     API Information endpoint
     """
     info = {
-        'message': 'NPI Lookup API - Simplified Version with JSON Body',
+        'message': 'NPI Lookup API - Provider Search Only',
         'version': '2.1',
         'endpoints': {
             'api_info': 'GET /api/',
             'provider_lookup': 'POST /api/provider/',
-            'organization_lookup': 'POST /api/organization/',
         },
         'provider_lookup_body': {
             'npi_number': 'Search by NPI number (10-digit number) - if provided, name parameters are ignored',
             'first_name': 'Provider first name (required if not using npi_number)',
             'last_name': 'Provider last name (required if not using npi_number)',
             'middle_name': 'Provider middle name (optional)'
-        },
-        'organization_lookup_body': {
-            'organization_name': 'Organization name to search for (required)'
         },
         'examples': {
             'provider_by_npi': {
@@ -40,14 +36,9 @@ def api_info(request):
                 'method': 'POST',
                 'url': '/api/provider/',
                 'body': {'first_name': 'John', 'middle_name': 'Michael', 'last_name': 'Smith'}
-            },
-            'organization': {
-                'method': 'POST',
-                'url': '/api/organization/',
-                'body': {'organization_name': 'Mayo Clinic'}
             }
         },
-        'description': 'Simplified API with 2 POST endpoints for healthcare provider and organization lookups using JSON request bodies'
+        'description': 'API for healthcare provider lookups using JSON request bodies'
     }
     return Response(info)
 
@@ -133,51 +124,6 @@ def provider_lookup(request):
                 'success': False,
                 'message': 'Either provide npi_number OR both first_name and last_name'
             }, status=status.HTTP_400_BAD_REQUEST)
-            
-    except Exception as e:
-        return Response({
-            'success': False,
-            'error': str(e)
-        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-@api_view(['POST'])
-def organization_lookup(request):
-    """
-    Lookup organization by name
-    JSON Body Parameters:
-    - organization_name: Name of the organization to search for
-    """
-    organization_name = request.data.get('organization_name', '').strip() if request.data.get('organization_name') else ''
-    
-    if not organization_name:
-        return Response({
-            'success': False,
-            'message': 'organization_name parameter is required'
-        }, status=status.HTTP_400_BAD_REQUEST)
-    
-    try:
-        result = NPILookupService.lookup_by_organization(organization_name)
-        
-        if result['status'] == 'found':
-            return Response({
-                'success': True,
-                'data': result['results'],
-                'count': len(result['results']),
-                'search_params': {
-                    'organization_name': organization_name
-                },
-                'message': f'Found {len(result["results"])} organizations matching "{organization_name}"'
-            })
-        elif result['status'] == 'not found':
-            return Response({
-                'success': False,
-                'message': f'No organization found matching "{organization_name}"'
-            }, status=status.HTTP_404_NOT_FOUND)
-        else:
-            return Response({
-                'success': False,
-                'error': result.get('details', 'Unknown error occurred')
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
             
     except Exception as e:
         return Response({

@@ -66,37 +66,6 @@ def search_npi_full_data_by_name(first_name, last_name, middle_name=None):
         return {"status": "error", "details": response.text}
 
 
-def search_npi_by_organization(organization_name):
-    """Search provider using organization name with exact matching."""
-    url = f"https://npiregistry.cms.hhs.gov/api/?organization_name={organization_name}&version=2.1"
-    response = requests.get(url)
-
-    if response.status_code == 200:
-        data = response.json()
-        if data.get("results"):
-            # Apply exact matching for organization names
-            filtered_results = []
-            for provider in data["results"]:
-                basic = provider.get("basic", {})
-                provider_org_name = basic.get("organization_name", "").strip()
-                
-                # Check if organization name matches exactly (case-insensitive)
-                if provider_org_name.lower() == organization_name.lower():
-                    filtered_results.append(provider)
-            
-            if filtered_results:
-                return {
-                    "status": "found",
-                    "results": filtered_results
-                }
-            else:
-                return {"status": "not found"}
-        else:
-            return {"status": "not found"}
-    else:
-        return {"status": "error", "details": response.text}
-
-
 def display_npi_info(result, searched_name=None):
     if result.get("status") == "found":
         if "provider_full_data" in result:
@@ -125,71 +94,49 @@ def display_npi_info(result, searched_name=None):
         else:
             print("\n❌ No provider found.")
     else:
-        print(f"\n⚠️ Error: {result.get('details')}")
+        print(f"\n Error: {result.get('details')}")
 
 
 # ---------------------------
 # Main Program with Options
 # ---------------------------
 if __name__ == "__main__":
-    print("🔍 Smart NPI Lookup")
+    print("🔍 NPI Lookup - Provider Search")
     
-    # Give user two main options
-    print("\nChoose search method:")
-    print("1. Search by NPI Number or Provider Name")
-    print("2. Search by Organization Name")
-    
-    choice = input("\nEnter your choice (1 or 2): ").strip()
-    
-    if choice == "1":
-        # Option 1: NPI/Name search (existing functionality)
-        user_input = input("\nEnter NPI number or full name: ").strip()
+    # Single search option for NPI/Name only
+    user_input = input("\nEnter NPI number or full name: ").strip()
 
-        # Check if input is numeric (NPI number)
-        if user_input.isdigit():
-            print("\n🔎 Searching by NPI number...")
-            result = get_npi_full_data_by_number(user_input)
-            display_npi_info(result)
+    # Check if input is numeric (NPI number)
+    if user_input.isdigit():
+        print("\n🔎 Searching by NPI number...")
+        result = get_npi_full_data_by_number(user_input)
+        display_npi_info(result)
 
-        # Otherwise treat as full name
-        else:
-            # Clean input and split
-            name_parts = re.split(r"\s+", user_input)
-            if len(name_parts) < 2:
-                print("\n⚠️ Please enter at least first and last name.")
-            else:
-                first_name = name_parts[0]
-                last_name = name_parts[-1]  # Take last part as last name
-                middle_name = None
-                searched_name = ""
-                
-                # Check if there are middle names
-                if len(name_parts) > 2:
-                    middle_name = " ".join(name_parts[1:-1])  # Everything between first and last
-                    searched_name = f"{first_name} {middle_name} {last_name}"
-                    print(f"\n🔎 Searching by name: {searched_name}...")
-                    print("⚠️  Strict matching: All names (first, middle, last) must match EXACTLY.")
-                else:
-                    searched_name = f"{first_name} {last_name}"
-                    print(f"\n🔎 Searching by name: {searched_name}...")
-                    print("⚠️  Strict matching: Both first and last names must match EXACTLY.")
-                
-                result = search_npi_full_data_by_name(first_name, last_name, middle_name)
-                display_npi_info(result, searched_name)
-    
-    elif choice == "2":
-        # Option 2: Organization search
-        organization_name = input("\nEnter organization name: ").strip()
-        
-        if organization_name:
-            print(f"\n🔎 Searching by organization: {organization_name}...")
-            result = search_npi_by_organization(organization_name)
-            display_npi_info(result)
-        else:
-            print("\n⚠️ Please enter an organization name.")
-    
+    # Otherwise treat as full name
     else:
-        print("\n❌ Invalid choice. Please enter 1 or 2.")
+        # Clean input and split
+        name_parts = re.split(r"\s+", user_input)
+        if len(name_parts) < 2:
+            print("\n Please enter at least first and last name.")
+        else:
+            first_name = name_parts[0]
+            last_name = name_parts[-1]  # Take last part as last name
+            middle_name = None
+            searched_name = ""
+            
+            # Check if there are middle names
+            if len(name_parts) > 2:
+                middle_name = " ".join(name_parts[1:-1])  # Everything between first and last
+                searched_name = f"{first_name} {middle_name} {last_name}"
+                print(f"\n🔎 Searching by name: {searched_name}...")
+                print("  Strict matching: All names (first, middle, last) must match EXACTLY.")
+            else:
+                searched_name = f"{first_name} {last_name}"
+                print(f"\n🔎 Searching by name: {searched_name}...")
+                print("  Strict matching: Both first and last names must match EXACTLY.")
+            
+            result = search_npi_full_data_by_name(first_name, last_name, middle_name)
+            display_npi_info(result, searched_name)
 
 
 

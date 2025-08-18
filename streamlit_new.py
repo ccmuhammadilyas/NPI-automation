@@ -1,6 +1,6 @@
 import streamlit as st
 import pandas as pd
-from a import get_npi_full_data_by_number, search_npi_full_data_by_name, search_npi_by_organization
+from a import get_npi_full_data_by_number, search_npi_full_data_by_name
 import re
 
 # Page configuration
@@ -296,105 +296,70 @@ def main():
     st.markdown("""
     <div class="main-header">
         <h1>🏥 NPI Lookup System</h1>
-        <p>Search for healthcare providers and organizations</p>
+        <p>Search for healthcare providers by NPI number or name</p>
     </div>
     """, unsafe_allow_html=True)
     
-    # Search type selection
-    search_type = st.radio(
-        "Choose search method:",
-        ["NPI Number or Provider Name", "Organization Name"]
-    )
+    # Single search input for NPI or Name
+    user_input = st.text_input("Enter NPI number or full name:", placeholder="e.g., 1234567890 or John Smith")
     
-    if search_type == "NPI Number or Provider Name":
-        user_input = st.text_input("Enter NPI number or full name:", placeholder="e.g., 1234567890 or John Smith")
+    if st.button("Search") and user_input:
+        user_input = user_input.strip()
         
-        if st.button("Search") and user_input:
-            user_input = user_input.strip()
-            
-            # Check if input is numeric (NPI number)
-            if user_input.isdigit():
-                st.info("🔎 Searching by NPI number...")
-                result = get_npi_full_data_by_number(user_input)
-                
-                if result["status"] == "found":
-                    st.markdown('<div class="success-msg">✅ Provider found!</div>', unsafe_allow_html=True)
-                    display_provider_details(result["provider_full_data"])
-                elif result["status"] == "not found":
-                    st.markdown('<div class="error-msg">❌ No provider found with that NPI number.</div>', unsafe_allow_html=True)
-                else:
-                    st.error(f"Error: {result.get('details', 'Unknown error')}")
-            
-            else:
-                # Search by name
-                name_parts = re.split(r"\s+", user_input)
-                if len(name_parts) < 2:
-                    st.error("⚠️ Please enter at least first and last name.")
-                else:
-                    first_name = name_parts[0]
-                    last_name = name_parts[-1]
-                    middle_name = None
-                    
-                    if len(name_parts) > 2:
-                        middle_name = " ".join(name_parts[1:-1])
-                        searched_name = f"{first_name} {middle_name} {last_name}"
-                        st.info(f"🔎 Searching by name: {searched_name} (Exact matching)")
-                    else:
-                        searched_name = f"{first_name} {last_name}"
-                        st.info(f"🔎 Searching by name: {searched_name} (Exact matching)")
-                    
-                    result = search_npi_full_data_by_name(first_name, last_name, middle_name)
-                    
-                    if result["status"] == "found":
-                        providers = result["results"]
-                        
-                        if len(providers) == 1:
-                            # Single result - show details directly
-                            st.markdown(f'<div class="success-msg">✅ Found exact match for "{searched_name}"</div>', unsafe_allow_html=True)
-                            display_provider_details(providers[0])
-                        else:
-                            # Multiple results - show all as cards
-                            st.markdown(f'<div class="success-msg">✅ Found {len(providers)} providers with exact name match "{searched_name}"</div>', unsafe_allow_html=True)
-                            st.write("**All matching providers:** (Click 'View Details' on any card)")
-                            
-                            # Display all providers as cards
-                            for i, provider in enumerate(providers):
-                                display_provider_card(provider, i, "individual")
-                    
-                    elif result["status"] == "not found":
-                        st.markdown(f'<div class="error-msg">❌ No providers found matching "{searched_name}"</div>', unsafe_allow_html=True)
-                        st.info("💡 Try checking the spelling or using different name variations.")
-                    else:
-                        st.error(f"Error: {result.get('details', 'Unknown error')}")
-    
-    else:  # Organization search
-        org_name = st.text_input("Enter organization name:", placeholder="e.g., Mayo Clinic")
-        
-        if st.button("Search") and org_name:
-            st.info(f"🔎 Searching for organization: {org_name}")
-            result = search_npi_by_organization(org_name)
+        # Check if input is numeric (NPI number)
+        if user_input.isdigit():
+            st.info("🔎 Searching by NPI number...")
+            result = get_npi_full_data_by_number(user_input)
             
             if result["status"] == "found":
-                organizations = result["results"]
-                
-                if len(organizations) == 1:
-                    # Single result - show details directly
-                    st.markdown(f'<div class="success-msg">✅ Found organization "{org_name}"</div>', unsafe_allow_html=True)
-                    display_provider_details(organizations[0])
-                else:
-                    # Multiple results - show all as cards
-                    st.markdown(f'<div class="success-msg">✅ Found {len(organizations)} organizations with exact name match "{org_name}"</div>', unsafe_allow_html=True)
-                    st.write("**All matching organizations:** (Click 'View Details' on any card)")
-                    
-                    # Display all organizations as cards
-                    for i, org in enumerate(organizations):
-                        display_provider_card(org, i, "organization")
-            
+                st.markdown('<div class="success-msg">✅ Provider found!</div>', unsafe_allow_html=True)
+                display_provider_details(result["provider_full_data"])
             elif result["status"] == "not found":
-                st.markdown(f'<div class="error-msg">❌ No organizations found matching "{org_name}"</div>', unsafe_allow_html=True)
-                st.info("💡 Try checking the spelling or using different organization name variations.")
+                st.markdown('<div class="error-msg">❌ No provider found with that NPI number.</div>', unsafe_allow_html=True)
             else:
                 st.error(f"Error: {result.get('details', 'Unknown error')}")
+        
+        else:
+            # Search by name
+            name_parts = re.split(r"\s+", user_input)
+            if len(name_parts) < 2:
+                st.error("⚠️ Please enter at least first and last name.")
+            else:
+                first_name = name_parts[0]
+                last_name = name_parts[-1]
+                middle_name = None
+                
+                if len(name_parts) > 2:
+                    middle_name = " ".join(name_parts[1:-1])
+                    searched_name = f"{first_name} {middle_name} {last_name}"
+                    st.info(f"🔎 Searching by name: {searched_name} (Exact matching)")
+                else:
+                    searched_name = f"{first_name} {last_name}"
+                    st.info(f"🔎 Searching by name: {searched_name} (Exact matching)")
+                
+                result = search_npi_full_data_by_name(first_name, last_name, middle_name)
+                
+                if result["status"] == "found":
+                    providers = result["results"]
+                    
+                    if len(providers) == 1:
+                        # Single result - show details directly
+                        st.markdown(f'<div class="success-msg">✅ Found exact match for "{searched_name}"</div>', unsafe_allow_html=True)
+                        display_provider_details(providers[0])
+                    else:
+                        # Multiple results - show all as cards
+                        st.markdown(f'<div class="success-msg">✅ Found {len(providers)} providers with exact name match "{searched_name}"</div>', unsafe_allow_html=True)
+                        st.write("**All matching providers:** (Click 'View Details' on any card)")
+                        
+                        # Display all providers as cards
+                        for i, provider in enumerate(providers):
+                            display_provider_card(provider, i, "individual")
+                
+                elif result["status"] == "not found":
+                    st.markdown(f'<div class="error-msg">❌ No providers found matching "{searched_name}"</div>', unsafe_allow_html=True)
+                    st.info("💡 Try checking the spelling or using different name variations.")
+                else:
+                    st.error(f"Error: {result.get('details', 'Unknown error')}")
 
     # Footer
     st.markdown("---")
